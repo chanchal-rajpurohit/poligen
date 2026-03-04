@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PoliGen – AI Policy Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:      #0f1117;
+    --surface: #1a1d2e;
+    --card:    #20243a;
+    --border:  #2e3250;
+    --accent:  #6c63ff;
+    --accent2: #a78bfa;
+    --green:   #22c55e;
+    --red:     #ef4444;
+    --blue:    #3b82f6;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --r:       12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* ── Header ── */
+  header {
+    height:60px; padding:0 32px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border-bottom:1px solid var(--border);
+    position:sticky; top:0; z-index:10;
+  }
+  .brand { font-size:18px; font-weight:700; color:var(--accent2); display:flex; align-items:center; gap:8px; }
+  nav a { color:var(--muted); text-decoration:none; font-size:14px; margin-left:24px; transition:color .2s; }
+  nav a:hover { color:var(--text); }
+
+  /* ── Page ── */
+  .page { max-width:760px; margin:0 auto; padding:40px 20px 80px; }
+
+  .hero { text-align:center; margin-bottom:36px; }
+  .hero h1 {
+    font-size:26px; font-weight:700; margin-bottom:8px;
+    background:linear-gradient(90deg,var(--accent2),#60a5fa);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .hero p { color:var(--muted); font-size:14px; }
+
+  /* ── Card ── */
+  .card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--r); padding:24px; margin-bottom:18px;
+  }
+  .card-label {
+    font-size:11px; font-weight:600; text-transform:uppercase;
+    letter-spacing:1px; color:var(--muted); margin-bottom:14px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display:flex; gap:4px; background:var(--surface);
+    border:1px solid var(--border); border-radius:10px; padding:4px; margin-bottom:14px;
+  }
+  .tab {
+    flex:1; padding:8px 0; border-radius:8px; border:none;
+    background:transparent; color:var(--muted); font-size:13px; font-weight:500;
+    cursor:pointer; transition:all .2s; font-family:'Inter',sans-serif;
+  }
+  .tab.active { background:var(--accent); color:#fff; }
+
+  .panel { display:none; }
+  .panel.active { display:block; }
+
+  /* ── Textarea ── */
+  textarea {
+    width:100%; height:140px; background:var(--surface);
+    border:1px solid var(--border); border-radius:10px;
+    padding:14px 16px; color:var(--text); font-size:14px;
+    font-family:'Inter',sans-serif; resize:vertical; outline:none; transition:border-color .2s;
+  }
+  textarea:focus { border-color:var(--accent); }
+  textarea::placeholder { color:var(--muted); }
+
+  /* ── Dropzone ── */
+  .dropzone {
+    border:2px dashed var(--border); border-radius:10px; padding:36px 20px;
+    text-align:center; color:var(--muted); font-size:14px;
+    cursor:pointer; transition:all .2s; background:var(--surface);
+  }
+  .dropzone:hover, .dropzone.over { border-color:var(--accent); color:var(--accent2); }
+  .dropzone input { display:none; }
+  .drop-icon { font-size:30px; margin-bottom:8px; }
+  .file-chosen { margin-top:10px; font-size:13px; color:var(--green); }
+
+  /* ── Controls row ── */
+  .row { display:flex; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+
+  select {
+    background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); font-size:13px; font-family:'Inter',sans-serif;
+    padding:8px 12px; outline:none; cursor:pointer;
+  }
+
+  /* ── Buttons ── */
+  button {
+    font-family:'Inter',sans-serif; font-size:13px; font-weight:500;
+    padding:9px 18px; border-radius:8px; border:none; cursor:pointer;
+    transition:all .2s; display:inline-flex; align-items:center; gap:6px;
+  }
+  button:hover:not(:disabled) { filter:brightness(1.12); }
+  button:disabled { opacity:.38; cursor:not-allowed; }
+
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-ghost   { background:var(--surface); color:var(--muted); border:1px solid var(--border); }
+  .btn-red     { background:var(--red);   color:#fff; flex:1; justify-content:center; }
+  .btn-blue    { background:var(--blue);  color:#fff; flex:1; justify-content:center; }
+  .btn-green   { background:var(--green); color:#fff; }
+  .btn-purple  { background:#7c3aed;      color:#fff; }
+
+  /* ── Output ── */
+  .output {
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:16px; min-height:90px; font-size:14px; line-height:1.8;
+    color:var(--text); white-space:pre-wrap; word-break:break-word;
+  }
+  .output.empty { color:var(--muted); font-style:italic; }
+
+  /* ── Q&A input ── */
+  .qa-row { display:flex; gap:8px; margin-bottom:12px; }
+  .qa-row input {
+    flex:1; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:10px 14px; color:var(--text); font-size:14px;
+    font-family:'Inter',sans-serif; outline:none; transition:border-color .2s;
+  }
+  .qa-row input:focus { border-color:var(--accent); }
+  .qa-row input::placeholder { color:var(--muted); }
+
+  /* ── Divider ── */
+  .divider { border:none; border-top:1px solid var(--border); margin:18px 0; }
+
+  /* ── Toast ── */
+  #toast {
+    position:fixed; bottom:28px; left:50%;
+    transform:translateX(-50%) translateY(90px);
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:12px 20px; font-size:13px; color:var(--text);
+    display:flex; align-items:center; gap:8px;
+    box-shadow:0 8px 32px rgba(0,0,0,.5);
+    transition:transform .3s ease; z-index:999; max-width:90vw;
+  }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+  #toast.error   { border-color:var(--red);    color:#fca5a5; }
+  #toast.success { border-color:var(--green);  color:#86efac; }
+  #toast.loading { border-color:var(--accent2); }
+
+  .spinner {
+    width:14px; height:14px; flex-shrink:0;
+    border:2px solid var(--border); border-top-color:var(--accent2);
+    border-radius:50%; animation:spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  @media (max-width:540px) {
+    header { padding:0 16px; }
+    .page  { padding:24px 12px 60px; }
+    .hero h1 { font-size:20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🧠 PoliGen</div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#qa-card">Q&amp;A</a>
+  </nav>
+</header>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Understand Any Policy in Seconds</h1>
+    <p>Upload or paste any legal / policy document — get a clean AI summary, audio, and ask questions.</p>
+  </div>
+
+  <!-- Input -->
+  <div class="card">
+    <div class="card-label">📄 Your Document</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('text')">✏️ Paste Text</button>
+      <button class="tab" onclick="switchTab('file')">📁 Upload File</button>
+    </div>
+
+    <div class="panel active" id="panel-text">
+      <textarea id="inputText" placeholder="Paste your policy, terms & conditions, or any legal document here..."></textarea>
+    </div>
+
+    <div class="panel" id="panel-file">
+      <div class="dropzone" id="dropzone"
+           onclick="document.getElementById('fileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('over')"
+           ondragleave="this.classList.remove('over')"
+           ondrop="handleDrop(event)">
+        <div class="drop-icon">📂</div>
+        Click to browse or drag &amp; drop<br>
+        <small>Supports PDF · DOCX · TXT</small>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt" onchange="handleFileSelect(event)" />
+        <div class="file-chosen" id="fileName"></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <select id="language">
+        <option value="en">🇬🇧 English</option>
+        <option value="hi">🇮🇳 Hindi</option>
+        <option value="kn">🇮🇳 Kannada</option>
+      </select>
+      <button class="btn-primary" id="btnSummarize" onclick="summarize()">✨ Summarize</button>
+      <button class="btn-ghost" onclick="clearAll()">🗑 Clear</button>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="card">
+    <div class="card-label">📋 Summary</div>
+    <div class="output empty" id="summaryOutput">Your summary will appear here after clicking Summarize...</div>
+
+    <hr class="divider" />
+
+    <div class="row">
+      <button class="btn-green" id="btnPlay" onclick="playAudio()" disabled>▶ Read Aloud</button>
+      <button class="btn-ghost" onclick="stopAudio()">⏹ Stop</button>
+      <span style="font-size:12px;color:var(--muted);margin-left:auto">Uses browser speech synthesis</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-red"  id="btnPDF"     onclick="downloadPDF()"   disabled>⬇ Download PDF</button>
+      <button class="btn-blue" id="btnAudioDL" onclick="downloadAudio()" disabled>⬇ Download Audio MP3</button>
+    </div>
+  </div>
+
+  <!-- Q&A -->
+  <div class="card" id="qa-card">
+    <div class="card-label">💬 Ask a Question About the Document</div>
+    <div class="qa-row">
+      <input type="text" id="questionInput" placeholder="e.g. What are my cancellation rights?" />
+      <button class="btn-purple" id="btnAsk" onclick="askQuestion()" disabled>Ask</button>
+    </div>
+    <div class="output empty" id="answerOutput">Answer will appear here...</div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+const API = "http://localhost:8001";
+let sessionId = null;
+let currentTab = "text";
+let selectedFile = null;
+let toastTimer = null;
+
+/* ── Tabs ── */
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll(".tab").forEach((b, i) =>
+    b.classList.toggle("active", tab === "text" ? i === 0 : i === 1)
+  );
+  document.getElementById("panel-text").classList.toggle("active", tab === "text");
+  document.getElementById("panel-file").classList.toggle("active", tab === "file");
+}
+
+/* ── File ── */
+function handleFileSelect(e) {
+  selectedFile = e.target.files[0];
+  if (selectedFile) document.getElementById("fileName").textContent = "✅ " + selectedFile.name;
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("dropzone").classList.remove("over");
+  selectedFile = e.dataTransfer.files[0];
+  if (selectedFile) document.getElementById("fileName").textContent = "✅ " + selectedFile.name;
+}
+
+/* ── Toast ── */
+function toast(msg, type = "", persist = false) {
+  const el = document.getElementById("toast");
+  el.className = "show " + type;
+  el.innerHTML = type === "loading"
+    ? `<div class="spinner"></div>${msg}`
+    : `<span>${type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️"}</span> ${msg}`;
+  if (toastTimer) clearTimeout(toastTimer);
+  if (!persist) toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+}
+function hideToast() { document.getElementById("toast").classList.remove("show"); }
+
+/* ── Summarize ── */
+async function summarize() {
+  if (sessionId) {
+    fetch(`${API}/cleanup/`, { method: "POST", body: new URLSearchParams({ session_id: sessionId }) });
+    sessionId = null;
+  }
+
+  const language = document.getElementById("language").value;
+  const btn = document.getElementById("btnSummarize");
+  btn.disabled = true;
+  toast("Summarizing… this may take a few seconds", "loading", true);
+
+  try {
+    let response;
+    if (currentTab === "text") {
+      const text = document.getElementById("inputText").value.trim();
+      if (!text) { toast("Please paste some text first.", "error"); btn.disabled = false; return; }
+      const fd = new FormData();
+      fd.append("text", text);
+      fd.append("language", language);
+      response = await fetch(`${API}/summarize-text/`, { method: "POST", body: fd });
+    } else {
+      if (!selectedFile) { toast("Please select a file first.", "error"); btn.disabled = false; return; }
+      const fd = new FormData();
+      fd.append("file", selectedFile);
+      fd.append("language", language);
+      response = await fetch(`${API}/upload/`, { method: "POST", body: fd });
+    }
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || `Server error ${response.status}`);
+    }
+
+    const data = await response.json();
+    sessionId = data.session_id;
+
+    const box = document.getElementById("summaryOutput");
+    box.textContent = data.summary;
+    box.classList.remove("empty");
+
+    ["btnPlay", "btnPDF", "btnAudioDL", "btnAsk"].forEach(id =>
+      document.getElementById(id).disabled = false
+    );
+    toast("Summary ready!", "success");
+  } catch (err) {
+    toast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── Read Aloud ── */
+function playAudio() {
+  const text = document.getElementById("summaryOutput").textContent;
+  const langMap = { en: "en-US", hi: "hi-IN", kn: "kn-IN" };
+  const lang = langMap[document.getElementById("language").value] || "en-US";
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  u.onend = hideToast;
+  window.speechSynthesis.speak(u);
+  toast("Reading aloud…", "loading", true);
+}
+function stopAudio() { window.speechSynthesis.cancel(); hideToast(); }
+
+/* ── Download PDF ── */
+async function downloadPDF() {
+  if (!sessionId) return;
+  toast("Generating PDF…", "loading", true);
+  try {
+    const fd = new FormData();
+    fd.append("session_id", sessionId);
+    const res = await fetch(`${API}/pdf/`, { method: "POST", body: fd });
+    if (!res.ok) throw new Error("PDF generation failed");
+    triggerDownload(await res.blob(), "summary.pdf");
+    toast("PDF downloaded!", "success");
+  } catch (e) { toast(e.message, "error"); }
+}
+
+/* ── Download Audio MP3 ── */
+async function downloadAudio() {
+  if (!sessionId) return;
+  const language = document.getElementById("language").value;
+  toast("Generating MP3 via Google TTS…", "loading", true);
+  try {
+    const fd = new FormData();
+    fd.append("session_id", sessionId);
+    fd.append("language", language);
+    const res = await fetch(`${API}/audio/`, { method: "POST", body: fd });
+    if (!res.ok) throw new Error("Audio generation failed");
+    triggerDownload(await res.blob(), "summary.mp3");
+    toast("Audio downloaded!", "success");
+  } catch (e) { toast(e.message, "error"); }
+}
+
+function triggerDownload(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ── Ask Question (RAG) ── */
+async function askQuestion() {
+  if (!sessionId) return;
+  const question = document.getElementById("questionInput").value.trim();
+  if (!question) { toast("Please type a question first.", "error"); return; }
+
+  const btn = document.getElementById("btnAsk");
+  btn.disabled = true;
+  toast("Searching document…", "loading", true);
+
+  try {
+    const fd = new FormData();
+    fd.append("session_id", sessionId);
+    fd.append("question", question);
+    const res = await fetch(`${API}/ask/`, { method: "POST", body: fd });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Server error ${res.status}`);
+    }
+    const data = await res.json();
+    const box = document.getElementById("answerOutput");
+    box.textContent = data.answer;
+    box.classList.remove("empty");
+    toast("Answer ready!", "success");
+  } catch (e) {
+    toast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("questionInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") askQuestion();
+});
+
+/* ── Clear ── */
+function clearAll() {
+  if (sessionId) {
+    fetch(`${API}/cleanup/`, { method: "POST", body: new URLSearchParams({ session_id: sessionId }) });
+    sessionId = null;
+  }
+  document.getElementById("inputText").value = "";
+  document.getElementById("fileName").textContent = "";
+  document.getElementById("fileInput").value = "";
+  selectedFile = null;
+
+  const s = document.getElementById("summaryOutput");
+  s.textContent = "Your summary will appear here after clicking Summarize...";
+  s.classList.add("empty");
+
+  const a = document.getElementById("answerOutput");
+  a.textContent = "Answer will appear here...";
+  a.classList.add("empty");
+
+  document.getElementById("questionInput").value = "";
+  ["btnPlay","btnPDF","btnAudioDL","btnAsk"].forEach(id =>
+    document.getElementById(id).disabled = true
+  );
+  window.speechSynthesis.cancel();
+  hideToast();
+}
+
+window.addEventListener("beforeunload", () => {
+  if (sessionId)
+    navigator.sendBeacon(`${API}/cleanup/`, new URLSearchParams({ session_id: sessionId }));
+});
+</script>
+</body>
+</html>
+
